@@ -1,0 +1,124 @@
+@import url("master.css");
+
+header section#intro {
+	text-align: center;
+	margin-top: 60px;
+    padding: 0 20px;
+}
+
+header section#intro h1 {
+	font-size: clamp(24px, 5vw, 30px);
+	width: 100%;
+    max-width: 600px;
+	margin: 0 auto;
+}
+
+header section#intro p {
+	font-size: clamp(16px, 4vw, 20px);
+	width: 100%;
+    max-width: 600px;
+	margin: 15px auto;
+}
+section#choose-class{
+    margin: 40px auto;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background-color: #f0f0f0;
+    border-radius: 10px;
+    width: fit-content;
+    padding: 10px 20px;
+    gap: 15px;
+    flex-wrap: wrap;
+}
+section#choose-class .styled-button{
+    width: 160px;
+	font-size: 14px;
+}
+section#choose-class a {  
+    color: #000000;
+	font-size: 14px;
+    text-decoration: none;
+} 
+section#prices {
+    display: flex;
+    justify-content: center;
+    margin: 50px auto;
+    flex-wrap: wrap;
+    gap: 30px;
+    padding: 0 20px;
+    width: 100%;
+    max-width: 1300px;
+}
+section#prices section.price {
+    width: 100%;
+    max-width: 380px;
+    margin-left: 0;
+    border: 1px solid #D0D0D0;
+    border-radius: 10px;
+    padding: 40px;
+    position: relative;
+    min-height: 400px;
+    display: flex;
+    flex-direction: column;
+}
+section#prices section.price p{
+    font-size: 25px;
+}
+section#prices section.price section#month{
+    display: flex;
+    align-items: baseline;
+    margin: 15px 0;
+}
+section#prices section.price section#month h2{
+    font-size: clamp(48px, 10vw, 64px);
+}
+section#prices section.price section#month h4{
+    font-size: 15px;
+    margin-left: 5px;
+}
+section#prices section.price ul{
+    margin: 20px 0 60px 20px;
+    flex-grow: 1;
+}
+section#prices section.price .styled-button{
+    width: calc(100% - 80px);
+    height: 45px;
+    position: absolute;
+    left: 40px;
+    bottom: 40px;
+}
+section#prices section.price#contact h2 {
+    font-size: clamp(32px, 6vw, 48px);
+}
+section#prices section.price#contact p {
+    font-size: 18px;
+    margin-top: 10px;
+}
+section#end{
+    display: flex;
+    justify-content: center;
+    padding: 20px;
+    text-align: center;
+    flex-wrap: wrap;
+}
+section#end a{
+    color: #000000;
+    margin-left: 5px;
+}
+
+@media (max-width: 1100px) {
+    section#prices {
+        margin: 30px auto;
+    }
+    section#prices section.price {
+        padding: 30px;
+        min-height: auto;
+        padding-bottom: 90px;
+    }
+    section#prices section.price .styled-button {
+        width: calc(100% - 60px);
+        left: 30px;
+        bottom: 30px;
+    }
+}

@@ -1,0 +1,12 @@
+﻿namespace Domain.Enums;
+
+public enum PermissionType
+{
+	MANAGE_STAFF,
+	MANAGE_BILLING,
+	MANAGE_TENANT, 
+	MANAGE_STUDENTS,
+	MANAGE_SELF_PROFILE,
+	EDUCATOR,
+	MANAGE_CLASSES,
+}

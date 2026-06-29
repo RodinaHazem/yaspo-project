@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Single Class Pricing - YASPO</title>
+	<link rel="stylesheet" href="../static/css/pricing.css">
+	<link href="https://fonts.googleapis.com/css2?family=Knewave&family=Sen:wght@400..800&display=swap" rel="stylesheet">
+</head>
+<body>
+    <header>
+		<nav>
+			<section class="list">
+				 <section  class="header">
+					<a href="/">YASPO</a>
+				</section>
+				<section id="links">
+					<a href="../for-small-class.html">For Small-classes</a>
+					<a href="../for-organization.html">For Organizations</a>
+					<a href="../blog.html">Blog</a>
+					<a href="single-class.html">Pricing</a>
+					<a href="https://support.yaspo.twoaxis.org">Support</a>
+					<a href="#">Contact Us</a>
+				</section>
+			</section>
+			<section class="nav-button">
+				<section class="menu-icon">
+					<span></span>
+					<span></span>
+					<span></span>
+				</section>
+				<button class="styled-button" onclick="window.location.href='https://app.yaspo.twoaxis.org/auth/signup'">Get Started</button>
+				<a href="https://app.yaspo.twoaxis.org/auth/login">Login</a>
+			</section>
+		</nav>
+		<section id="intro">
+			<h1>Teach like never before.</h1>
+			<p>Pick one of the affordable plans that fit your needs. </p>
+		</section>
+	</header>
+	<section id="choose-class">
+		<button class="styled-button">For Single-class</button>
+		<a href="organization.html">For Organizations</a>
+	</section>
+	<section id="prices">
+		<section class="price">
+			<p>Basic</p>
+			<section id="month"><h2>$9.99</h2> 
+			<h4>/month</h4>
+			</section>
+			<ul>
+				<li>3 staff members (educators).</li>
+				<li>30 students.</li>
+			</ul>
+			<button class="styled-button">Choose</button>
+		</section>
+		<section class="price">
+			<p>Pro</p>
+			<section id="month"><h2>$9.99</h2> 
+			<h4>/month</h4>
+			</section>
+			<ul>
+				<li>10 staff members. (admin & educators)</li>
+				<li>Add up to 100 students.</li>
+			</ul>
+			<button class="styled-button">Choose</button>
+		</section>
+		<section class="price">
+			<p>Premium</p>
+			<section id="month"><h2>$9.99</h2> 
+			<h4>/month</h4>
+			</section>
+			<ul>
+				<li>20 staff members. (admin & educators)</li>
+				<li>Add up to 300 students.</li>
+			</ul>
+			<button class="styled-button">Choose</button>
+		</section>
+	</section>
+	<section id="end">
+		<p>By proceeding, you agree to our </p>
+		<a href="">Terms of Service &</a>
+		<a href=""> Privacy Policy.</a>
+	</section>
+	<section id="footer">
+		<section>
+			<p>A</p>
+			<img src="../static/img/twoaxis.png" alt="twoaxis">
+			<p>Project</p>
+		</section>
+		<p>(c) TwoAxis 2025. All Rights Reserved.</p>
+	</section>	
+	
+	<script>
+		document.querySelector('.menu-icon').addEventListener('click', function() {
+			document.querySelector('header nav').classList.toggle('active');
+		});
+	</script>
+</body>
+</html>

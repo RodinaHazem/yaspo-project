@@ -1,0 +1,2866 @@
+openapi: 3.0.1
+info:
+  title: TwoAxis YASPO
+  version: Development - Unversioned
+servers:
+- url: https://api.staging.yaspo.twoaxis.org
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+paths:
+  /auth/signup:
+    post:
+      security: []
+      tags:
+      - Authentication
+      summary: Create a new account.
+      description: Create a new account which will be used to create a tenant later
+        on.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                email:
+                  type: string
+                password:
+                  type: string
+                fcm_token:
+                  type: string
+              example:
+                name: string
+                email: string@example.com
+                password: string
+                fcm_token: optional token
+      responses:
+        '400':
+          description: Invalid or missing fields
+        '409':
+          description: User already exists.
+        '200':
+          description: Account created.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  access_token:
+                    type: string
+                  refresh_token:
+                    type: string
+  /auth/login:
+    post:
+      security: []
+      tags:
+      - Authentication
+      summary: Login to your account.
+      description: Login to your account (staff and students)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email:
+                  type: string
+                password:
+                  type: string
+                fcm_token:
+                  type: string
+              example:
+                email: string@example.com
+                password: string
+                fcm_token: optional token
+      responses:
+        '400':
+          description: Invalid or missing fields
+        '401':
+          description: Invalid Email or Password
+        '200':
+          description: Login successful.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  access_token:
+                    type: string
+                  refresh_token:
+                    type: string
+  /auth/refresh:
+    post:
+      security: []
+      tags:
+      - Authentication
+      summary: Refresh token
+      description: Refresh access and refresh tokens
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                refresh_token:
+                  type: string
+      responses:
+        '400':
+          description: Invalid or missing fields
+        '401':
+          description: Invalid token
+        '200':
+          description: Refresh successful
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  access_token:
+                    type: string
+                  refresh_token:
+                    type: string
+  /auth/logout:
+    post:
+      tags:
+      - Authentication
+      summary: Log out
+      description: Log out and delete refresh & fcm token
+      security:
+      - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                refresh_token:
+                  type: string
+                fcm_token:
+                  type: string
+      responses:
+        '400':
+          description: Invalid or missing fields
+        '401':
+          description: Invalid token
+        '200':
+          description: Logout successful
+  /auth/reset-password:
+    post:
+      security: []
+      tags:
+      - Authentication
+      summary: Request a password reset.
+      description: Request a password reset email for the given email address.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email:
+                  type: string
+              example:
+                email: string@example.com
+      responses:
+        '400':
+          description: Invalid or missing fields
+        '200':
+          description: Request successful.
+  /auth/reset-password/verify:
+    post:
+      security: []
+      tags:
+      - Authentication
+      summary: Verify password reset OTP.
+      description: Verify the OTP sent to the user's email.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email:
+                  type: string
+                otp:
+                  type: string
+              example:
+                email: string@example.com
+                otp: '123456'
+      responses:
+        '400':
+          description: Invalid or missing fields
+        '401':
+          description: Invalid OTP or Email
+        '200':
+          description: Verification successful.
+  /auth/reset-password/submit:
+    post:
+      security: []
+      tags:
+      - Authentication
+      summary: Submit new password.
+      description: Submit a new password with a verified OTP.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email:
+                  type: string
+                otp:
+                  type: string
+                new_password:
+                  type: string
+              example:
+                email: string@example.com
+                otp: '123456'
+                new_password: newpassword123
+      responses:
+        '400':
+          description: Invalid or missing fields
+        '401':
+          description: Invalid OTP or Email
+        '200':
+          description: Password reset successful.
+  /students/bulk:
+    post:
+      tags:
+      - Students Management
+      description: Add multiple new students at once
+      security:
+      - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: object
+                properties:
+                  name:
+                    type: string
+                    example: John Smith
+                  email:
+                    type: string
+                    example: johnsmith@example.edu.eg
+                  autogenerate_password:
+                    type: boolean
+                    example: true
+                  password:
+                    type: string
+                    example: 123456789
+                  send_instructions:
+                    type: boolean
+                    example: true
+      responses:
+        '400':
+          description: Invalid or missing fields
+        '401':
+          description: Invalid or missing authorization
+        '409':
+          description: E-mail already exists
+        '200':
+          description: Added users successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  student_ids:
+                    type: array
+                    items:
+                      type: string
+  /students:
+    get:
+      tags:
+      - Students Management
+      description: Fetch all students.
+      security:
+      - bearerAuth: []
+      responses:
+        '401':
+          description: Invalid or missing authorization.
+        '200':
+          description: Return all students
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    id:
+                      type: string
+                    name:
+                      type: string
+                example:
+                - id: 4e7dd21d-ac70-4930-bd78-1a9f3486cdc4
+                  name: John Smith
+                - id: 715a0fbe-3780-40e8-a1c9-8d35eea7d77c
+                  name: Bill Gates
+      summary: GET /students
+    put:
+      tags:
+      - Students Management
+      description: Add a new student
+      security:
+      - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            examples:
+              autogen:
+                summary: Autogenerate password
+                description: Creates a student with an auto generate password and
+                  force send with E-mail.
+                value:
+                  name: John Smith
+                  email: johnsmith@test.edu.eg
+                  autogenerate_password: true
+              no-autogen:
+                summary: Manual password
+                description: Creates a student with a custom password and optionally
+                  send with E-mail.
+                value:
+                  name: John Smith
+                  email: johnsmith@test.edu.eg
+                  autogenerate_password: false
+                  password: myPassword123
+                  send_instructions: true
+      responses:
+        '400':
+          description: Invalid or missing fields
+        '401':
+          description: Invalid or missing authorization
+        '409':
+          description: E-mail already exists
+        '200':
+          description: Added user successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  student_id:
+                    type: string
+      summary: PUT /students
+  /students/{id}:
+    get:
+      tags:
+      - Students Management
+      summary: Get student by id
+      description: Get student by id
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        description: The student id
+        schema:
+          type: string
+          example: a4f8db15-5889-40f3-894d-9408195ed3ad
+      responses:
+        '401':
+          description: Invalid or missing authorization.
+        '403':
+          description: Missing permission.
+        '404':
+          description: Student not found
+        '200':
+          description: Return student
+    patch:
+      tags:
+      - Students Management
+      description: Update a student's info
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        description: The student Id to be edited
+        schema:
+          type: string
+          example: a4f8db15-5889-40f3-894d-9408195ed3ad
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  example: John Smith
+                email:
+                  type: string
+                  example: johnsmith@test.edu.eg
+      responses:
+        '400':
+          description: Invalid or missing fields
+        '401':
+          description: Invalid or missing authorization
+        '409':
+          description: E-mail already exists
+        '200':
+          description: Updated user successfully
+      summary: PATCH /students/{id}
+    delete:
+      tags:
+      - Students Management
+      description: Delete a student
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        description: The student Id to be deleted
+        schema:
+          type: string
+          example: a4f8db15-5889-40f3-894d-9408195ed3ad
+      responses:
+        '400':
+          description: Invalid or missing fields
+        '401':
+          description: Invalid or missing authorization
+        '200':
+          description: Deleted user successfully
+      summary: DELETE /students/{id}
+  /students/{id}/classes:
+    get:
+      tags:
+      - Students Management
+      summary: Get classes for a student
+      description: Get classes for a student
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        description: The student id
+        schema:
+          type: string
+          example: a4f8db15-5889-40f3-894d-9408195ed3ad
+      responses:
+        '401':
+          description: Invalid or missing authorization.
+        '403':
+          description: Missing permission.
+        '404':
+          description: Student not found
+        '200':
+          description: Return classes
+    post:
+      tags:
+      - Students Management
+      summary: Assign classes to a student
+      description: Assign classes to a student
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        description: The student id
+        schema:
+          type: string
+          example: a4f8db15-5889-40f3-894d-9408195ed3ad
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                classIds:
+                  type: array
+                  items:
+                    type: string
+      responses:
+        '401':
+          description: Invalid or missing authorization.
+        '403':
+          description: Missing permission.
+        '404':
+          description: Student not found
+        '200':
+          description: Successfully assigned classes
+  /students/{id}/password:
+    post:
+      tags:
+      - Students Management
+      description: Reset a student's
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        description: The student id whose password to be reset
+        schema:
+          type: string
+          example: a4f8db15-5889-40f3-894d-9408195ed3ad
+      requestBody:
+        required: true
+        content:
+          application/json:
+            examples:
+              autogen:
+                summary: Autogenerate password
+                description: Creates a student with an auto generate password and
+                  force send with E-mail.
+                value:
+                  autogenerate_password: true
+              no-autogen:
+                summary: Manual password
+                description: Creates a student with a custom password and optionally
+                  send with E-mail.
+                value:
+                  autogenerate_password: false
+                  password: myPassword123
+                  sendInstructions: true
+      responses:
+        '400':
+          description: Invalid or missing fields
+        '401':
+          description: Invalid or missing authorization
+        '409':
+          description: E-mail already exists
+        '200':
+          description: Reset password was successful
+      summary: POST /students/{id}/password
+  /tenant/organization:
+    put:
+      tags:
+      - Tenant Management
+      summary: Create an organization tenant
+      description: Create an organization tenant
+      security:
+      - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  example: High School
+                plan:
+                  type: string
+                  example: PREMIUM
+      responses:
+        '400':
+          description: Invalid fields
+        '401':
+          description: Invalid or missing authorization.
+        '403':
+          description: Missing permission.
+        '200':
+          description: Successfully created organization tenant
+  /tenant/single:
+    put:
+      tags:
+      - Tenant Management
+      summary: Create single class
+      description: Create single class if you don't already have a tenant.
+      security:
+      - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                plan:
+                  type: string
+            examples:
+              basic:
+                summary: Basic plan
+                value:
+                  plan: basic
+                  name: Tenant name
+              pro:
+                summary: Pro plan
+                value:
+                  plan: pro
+                  name: Tenant name
+              premium:
+                summary: Premium plan
+                value:
+                  plan: premium
+                  name: Tenant name
+      responses:
+        '401':
+          description: Invalid or missing authorization.
+  /tenant:
+    delete:
+      tags:
+      - Tenant Management
+      summary: Delete tenant
+      description: Delete tenant
+      security:
+      - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                password:
+                  type: string
+      responses:
+        '401':
+          description: Invalid or missing authorization.
+        '403':
+          description: Missing permission to delete tenant.
+        '400':
+          description: Invalid or missing fields
+        '200':
+          description: Deleted tenant successfully.
+    post:
+      tags:
+      - Tenant Management
+      summary: Update tenant
+      description: Update tenant
+      security:
+      - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+      responses:
+        '401':
+          description: Invalid or missing authorization.
+        '403':
+          description: Missing permission to delete tenant.
+        '400':
+          description: Invalid or missing fields
+        '200':
+          description: Updated tenant successfully.
+  /classes:
+    get:
+      tags:
+      - Classes
+      summary: Get all classes
+      description: Get all classes. Requires MANAGE_CLASSES policy.
+      security:
+      - bearerAuth: []
+      responses:
+        '401':
+          description: Invalid or missing authorization.
+        '200':
+          description: Returns an array of classes
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    id:
+                      type: string
+                    name:
+                      type: string
+                example:
+                - id: 4e7dd21d-ac70-4930-bd78-1a9f3486cdc4
+                  name: Math 101
+                - id: 715a0fbe-3780-40e8-a1c9-8d35eea7d77c
+                  name: Science 202
+    post:
+      tags:
+      - Classes
+      summary: Create a new class
+      description: Create a new class. Requires MANAGE_CLASSES policy.
+      security:
+      - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+              example:
+                name: Math 101
+      responses:
+        '401':
+          description: Invalid or missing authorization.
+        '400':
+          description: Invalid or missing fields.
+        '403':
+          description: Invalid tenant.
+        '200':
+          description: Class created successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: string
+                example:
+                  id: 4e7dd21d-ac70-4930-bd78-1a9f3486cdc4
+  /classes/{id}:
+    get:
+      tags:
+      - Classes
+      summary: Get a class by ID
+      description: Get a single class by ID. Requires MANAGE_CLASSES policy.
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        description: The class ID
+        schema:
+          type: string
+      responses:
+        '401':
+          description: Invalid or missing authorization.
+        '404':
+          description: Class not found.
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: string
+                  name:
+                    type: string
+                example:
+                  id: 4e7dd21d-ac70-4930-bd78-1a9f3486cdc4
+                  name: Math 101
+    put:
+      tags:
+      - Classes
+      summary: Update a class
+      description: Update a class by ID. Requires MANAGE_CLASSES policy.
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        description: The class ID
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+              example:
+                name: Advanced Math 101
+      responses:
+        '401':
+          description: Invalid or missing authorization.
+        '400':
+          description: Invalid or missing fields.
+        '403':
+          description: Invalid tenant.
+        '404':
+          description: Class not found.
+        '200':
+          description: Class updated successfully.
+    delete:
+      tags:
+      - Classes
+      summary: Delete a class
+      description: Delete a class by ID. Requires MANAGE_CLASSES policy.
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        description: The class ID
+        schema:
+          type: string
+      responses:
+        '401':
+          description: Invalid or missing authorization.
+        '403':
+          description: Invalid tenant.
+        '404':
+          description: Class not found.
+        '200':
+          description: Class deleted successfully.
+  /classes/{classId}/announcements:
+    get:
+      parameters:
+      - name: classId
+        in: path
+        required: true
+        description: The class ID
+        schema:
+          type: string
+      tags:
+      - Announcements
+      summary: Get latest announcements from a single class.
+      description: Get latest announcements - Single class only.
+      security:
+      - bearerAuth: []
+      responses:
+        '401':
+          description: Invalid or missing authorization.
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    id:
+                      type: string
+                    content:
+                      type: string
+                    author_name:
+                      type: string
+                    created_at:
+                      type: string
+                example:
+                - id: 4e7dd21d-ac70-4930-bd78-1a9f3486cdc4
+                  content: Here is the latest news
+                  author_name: Bill Gates
+                  created_at: '2025-10-23T02:39:06.128345'
+                - id: 715a0fbe-3780-40e8-a1c9-8d35eea7d77c
+                  content: Here is the latest news!
+                  author_name: Mohamed Eldahtoury
+                  created_at: '2025-10-23T02:39:06.128345'
+    put:
+      parameters:
+      - name: classId
+        in: path
+        required: true
+        description: The class ID
+        schema:
+          type: string
+      tags:
+      - Announcements
+      summary: Publish an announcement to a single class
+      description: Publish an announcement - Single class only.
+      security:
+      - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                content:
+                  type: string
+                  example: Latest news
+      responses:
+        '401':
+          description: Invalid or missing authorization.
+        '403':
+          description: Missing permission to publish an announcement
+        '400':
+          description: Invalid or missing fields
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: string
+                    example: 715a0fbe-3780-40e8-a1c9-8d35eea7d77c
+  /classes/{classId}/announcements/{id}:
+    delete:
+      tags:
+      - Announcements
+      summary: Delete an announcement
+      description: Delete tenant
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: classId
+        in: path
+        required: true
+        description: The class ID
+        schema:
+          type: string
+      - name: id
+        in: path
+        required: true
+        description: The user Id to be deleted
+        schema:
+          type: string
+          example: a4f8db15-5889-40f3-894d-9408195ed3ad
+      responses:
+        '401':
+          description: Invalid or missing authorization.
+        '403':
+          description: Missing permission to delete tenant.
+        '400':
+          description: Invalid or missing fields
+        '204':
+          description: Deleted announcement successfully.
+  /classes/{classId}/grade-sheets:
+    get:
+      parameters:
+      - name: classId
+        in: path
+        required: true
+        description: The class ID
+        schema:
+          type: string
+      tags:
+      - Grade Sheets
+      summary: Get grade sheets
+      description: Get all grade sheets in single class tenant
+      security:
+      - bearerAuth: []
+      responses:
+        '401':
+          description: Invalid or missing authorization.
+        '403':
+          description: Missing educator permission.
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    id:
+                      type: string
+                    name:
+                      type: string
+                    is_visible:
+                      type: boolean
+                    grade:
+                      type: string
+                example:
+                - id: 4e7dd21d-ac70-4930-bd78-1a9f3486cdc4
+                  name: Math 2025
+                  is_visible: true
+                - id: 4e7dd21d-ac70-4930-bd78-1a9f3486cdc4
+                  name: CS 2025
+                  is_visible: false
+                - id: 4e7dd21d-ac70-4930-bd78-1a9f3486cdc4
+                  name: Science 2025
+                  grade: A+
+    put:
+      parameters:
+      - name: classId
+        in: path
+        required: true
+        description: The class ID
+        schema:
+          type: string
+      tags:
+      - Grade Sheets
+      summary: Create a new grade sheet
+      description: Create a new grade sheet in single class
+      security:
+      - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  example: Latest news
+                visible:
+                  type: boolean
+                  example: true
+      responses:
+        '401':
+          description: Invalid or missing authorization.
+        '400':
+          description: Invalid or missing fields.
+        '403':
+          description: Missing educator permission.
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: string
+                    example: 4e7dd21d-ac70-4930-bd78-1a9f3486cdc4
+  /classes/{classId}/grade-sheets/{id}:
+    get:
+      tags:
+      - Grade Sheets
+      parameters:
+      - name: classId
+        in: path
+        required: true
+        description: The class ID
+        schema:
+          type: string
+      - name: id
+        in: path
+        required: true
+        description: The grade sheet id to fetch records from
+        schema:
+          type: string
+          example: a4f8db15-5889-40f3-894d-9408195ed3ad
+      security:
+      - bearerAuth: []
+      summary: Get records in a grade sheet
+      description: Get all student records in a grade sheet in single class.
+      responses:
+        '401':
+          description: Invalid or missing authorization.
+        '403':
+          description: Missing educator permission.
+        '404':
+          description: Grade sheet not found
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    id:
+                      type: string
+                    student_id:
+                      type: string
+                    grade:
+                      type: string
+                example:
+                - id: 4e7dd21d-ac70-4930-bd78-1a9f3486cdc4
+                  student_id: 715a0fbe-3780-40e8-a1c9-8d35eea7d77c
+                  grade: A+
+                - id: 4e7dd21d-ac70-4930-bd78-1a9f3486cdc4
+                  student_id: 715a0fbe-3780-40e8-a1c9-8d35eea7d77c
+                  is_visible: '10'
+    delete:
+      tags:
+      - Grade Sheets
+      parameters:
+      - name: classId
+        in: path
+        required: true
+        description: The class ID
+        schema:
+          type: string
+      - name: id
+        in: path
+        required: true
+        description: The grade sheet id to delete
+        schema:
+          type: string
+          example: a4f8db15-5889-40f3-894d-9408195ed3ad
+      security:
+      - bearerAuth: []
+      summary: Delete a grade sheet
+      description: Delete a grade sheet in single class.
+      responses:
+        '401':
+          description: Invalid or missing authorization.
+        '403':
+          description: Missing educator permission.
+        '404':
+          description: Grade sheet not found
+        '204':
+          description: Deleted Successfully
+  /classes/{classId}/grade-sheets/{id}/grade:
+    get:
+      tags:
+      - Grade Sheets
+      summary: Get a student's grade for a sheet
+      description: Get a student's grade for a specific grade sheet
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: classId
+        in: path
+        required: true
+        description: The class ID
+        schema:
+          type: string
+      - name: id
+        in: path
+        required: true
+        description: The grade sheet id
+        schema:
+          type: string
+          example: a4f8db15-5889-40f3-894d-9408195ed3ad
+      responses:
+        '401':
+          description: Invalid or missing authorization.
+        '403':
+          description: Missing permission.
+        '404':
+          description: Grade sheet or record not found
+        '200':
+          description: Return student grade
+  /classes/{classId}/grade-sheets/{id}/visible:
+    post:
+      tags:
+      - Grade Sheets
+      summary: Update grade sheet visibility
+      description: Update grade sheet visibility
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: classId
+        in: path
+        required: true
+        description: The class ID
+        schema:
+          type: string
+      - name: id
+        in: path
+        required: true
+        description: The grade sheet id
+        schema:
+          type: string
+          example: a4f8db15-5889-40f3-894d-9408195ed3ad
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                visible:
+                  type: boolean
+                  example: true
+      responses:
+        '401':
+          description: Invalid or missing authorization.
+        '403':
+          description: Missing permission.
+        '404':
+          description: Grade sheet not found
+        '200':
+          description: Successfully updated visibility
+  /classes/{classId}/grade-sheets/{id}/records/bulk:
+    post:
+      tags:
+      - Grade Sheets
+      parameters:
+      - name: classId
+        in: path
+        required: true
+        schema:
+          type: string
+          example: 815a0fbe-3780-40e8-a1c9-8d35eea7d77
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          example: 815a0fbe-3780-40e8-a1c9-8d35eea7d77
+      security:
+      - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: object
+                properties:
+                  student_id:
+                    type: string
+                    example: 815a0fbe-3780-40e8-a1c9-8d35eea7d77
+                  grade:
+                    type: string
+                    example: A
+      responses:
+        '400':
+          description: Invalid or missing fields
+        '404':
+          description: Class not found
+        '201':
+          description: Created Records.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ids:
+                    type: array
+                    items:
+                      type: string
+  /classes/{classId}/grade-sheets/{id}/records:
+    put:
+      tags:
+      - Grade Sheets
+      parameters:
+      - name: classId
+        in: path
+        required: true
+        description: The class ID
+        schema:
+          type: string
+      - name: id
+        in: path
+        required: true
+        description: The grade sheet id to create a record in
+        schema:
+          type: string
+          example: a4f8db15-5889-40f3-894d-9408195ed3ad
+      security:
+      - bearerAuth: []
+      summary: Create a new student record
+      description: Create a new student record in a grade sheet in single class.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                student_id:
+                  type: string
+                  example: 715a0fbe-3780-40e8-a1c9-8d35eea7d77c
+                grade:
+                  type: string
+                  example: A+
+      responses:
+        '401':
+          description: Invalid or missing authorization.
+        '403':
+          description: Missing educator permission.
+        '404':
+          description: Grade sheet not found
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: string
+                    example: 815a0fbe-3780-40e8-a1c9-8d35eea7d77
+  /classes/{classId}/grade-sheets/{id}/records/{recordId}:
+    delete:
+      tags:
+      - Grade Sheets
+      parameters:
+      - name: classId
+        in: path
+        required: true
+        description: The class ID
+        schema:
+          type: string
+      - name: id
+        in: path
+        required: true
+        description: The grade sheet id to delete a record from
+        schema:
+          type: string
+          example: a4f8db15-5889-40f3-894d-9408195ed3ad
+      - name: recordId
+        in: path
+        required: true
+        description: The record id to delete
+        schema:
+          type: string
+          example: 815a0fbe-3780-40e8-a1c9-8d35eea7d77
+      security:
+      - bearerAuth: []
+      summary: Delete a student record
+      description: Delete a student record in a grade sheet in single class.
+      responses:
+        '401':
+          description: Invalid or missing authorization.
+        '403':
+          description: Missing educator permission.
+        '404':
+          description: Grade sheet or grade record not found
+        '204':
+          description: Deleted Successfully
+    patch:
+      tags:
+      - Grade Sheets
+      parameters:
+      - name: classId
+        in: path
+        required: true
+        description: The class ID
+        schema:
+          type: string
+      - name: id
+        in: path
+        required: true
+        description: The grade sheet id to update the record from
+        schema:
+          type: string
+          example: a4f8db15-5889-40f3-894d-9408195ed3ad
+      - name: recordId
+        in: path
+        required: true
+        description: The record id to update
+        schema:
+          type: string
+          example: 815a0fbe-3780-40e8-a1c9-8d35eea7d77
+      security:
+      - bearerAuth: []
+      summary: Update a student record
+      description: Update a student record's grade in a grade sheet in single class.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                grade:
+                  type: string
+                  example: B-
+      responses:
+        '401':
+          description: Invalid or missing authorization.
+        '403':
+          description: Missing educator permission.
+        '404':
+          description: Grade sheet or grade record not found
+        '200':
+          description: Updated grade Successfully
+  /staff:
+    get:
+      tags:
+      - Staff
+      description: Fetch all staff.
+      security:
+      - bearerAuth: []
+      responses:
+        '401':
+          description: Invalid or missing authorization.
+        '200':
+          description: Return all staff
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    id:
+                      type: string
+                    name:
+                      type: string
+                    email:
+                      type: string
+                    created_at:
+                      type: string
+                    permissions:
+                      type: array
+                      items:
+                        type: string
+                example:
+                - id: 4e7dd21d-ac70-4930-bd78-1a9f3486cdc4
+                  name: John Smith
+                  email: john.smith@example.com
+                  created_at: '2025-10-23T02:39:06.128345'
+                  permissions:
+                  - MANAGE_STAFF
+                  - MANAGE_STUDENTS
+                - id: 715a0fbe-3780-40e8-a1c9-8d35eea7d77c
+                  name: Bill Gates
+                  email: bill.gates@example.com
+                  created_at: '2025-10-23T02:39:06.128345'
+                  permissions:
+                  - EDUCATOR
+      summary: GET /staff
+    put:
+      tags:
+      - Staff
+      description: Add a new staff
+      security:
+      - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                email:
+                  type: string
+                autogenerate_password:
+                  type: boolean
+                password:
+                  type: string
+                send_instructions:
+                  type: boolean
+                permissions:
+                  type: array
+                  items:
+                    type: string
+            examples:
+              autogen:
+                summary: Autogenerate password
+                description: Creates a staff with an auto generate password and force
+                  send with E-mail.
+                value:
+                  name: John Smith
+                  email: johnsmith@test.edu.eg
+                  autogenerate_password: true
+                  permissions:
+                  - EDUCATOR
+              no-autogen:
+                summary: Manual password
+                description: Creates a staff with a custom password and optionally
+                  send with E-mail.
+                value:
+                  name: John Smith
+                  email: johnsmith@test.edu.eg
+                  autogenerate_password: false
+                  password: myPassword123
+                  send_instructions: true
+                  permissions:
+                  - MANAGE_STAFF
+                  - MANAGE_STUDENTS
+      responses:
+        '400':
+          description: Invalid or missing fields
+        '401':
+          description: Invalid or missing authorization
+        '409':
+          description: E-mail already exists
+        '200':
+          description: Added user successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: string
+      summary: PUT /staff
+  /staff/{id}:
+    get:
+      tags:
+      - Staff
+      description: Get a staff member by ID.
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        description: The staff Id to be fetched.
+        schema:
+          type: string
+          example: a4f8db15-5889-40f3-894d-9408195ed3ad
+      responses:
+        '401':
+          description: Invalid or missing authorization.
+        '403':
+          description: Invalid user type.
+        '404':
+          description: User not found.
+        '200':
+          description: Returns the staff member.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: string
+                  name:
+                    type: string
+                  email:
+                    type: string
+                  created_at:
+                    type: string
+                  permissions:
+                    type: array
+                    items:
+                      type: string
+      summary: GET /staff/{id}
+    patch:
+      tags:
+      - Staff
+      description: Update a staff's info
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        description: The staff Id to be edited
+        schema:
+          type: string
+          example: a4f8db15-5889-40f3-894d-9408195ed3ad
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  example: John Smith
+                email:
+                  type: string
+                  example: johnsmith@test.edu.eg
+                permissions:
+                  type: array
+                  items:
+                    type: string
+                  example:
+                  - MANAGE_STAFF
+                  - MANAGE_STUDENTS
+      responses:
+        '400':
+          description: Invalid or missing fields
+        '401':
+          description: Invalid or missing authorization
+        '409':
+          description: E-mail already exists
+        '200':
+          description: Updated user successfully
+      summary: PATCH /staff/{id}
+    delete:
+      tags:
+      - Staff
+      description: Delete a staff
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        description: The staff Id to be deleted
+        schema:
+          type: string
+          example: a4f8db15-5889-40f3-894d-9408195ed3ad
+      responses:
+        '400':
+          description: Invalid or missing fields
+        '401':
+          description: Invalid or missing authorization
+        '200':
+          description: Deleted staff successfully
+      summary: DELETE /staff/{id}
+  /staff/{id}/classes:
+    get:
+      tags:
+      - Staff
+      summary: Get classes for a staff member
+      description: Get classes for a staff member
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        description: The staff id
+        schema:
+          type: string
+          example: a4f8db15-5889-40f3-894d-9408195ed3ad
+      responses:
+        '401':
+          description: Invalid or missing authorization.
+        '403':
+          description: Missing permission.
+        '404':
+          description: Staff not found
+        '200':
+          description: Return classes
+    post:
+      tags:
+      - Staff
+      summary: Assign classes to a staff member
+      description: Assign classes to a staff member
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        description: The staff id
+        schema:
+          type: string
+          example: a4f8db15-5889-40f3-894d-9408195ed3ad
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                classIds:
+                  type: array
+                  items:
+                    type: string
+      responses:
+        '401':
+          description: Invalid or missing authorization.
+        '403':
+          description: Missing permission.
+        '404':
+          description: Staff not found
+        '200':
+          description: Successfully assigned classes
+  /staff/{id}/password:
+    post:
+      tags:
+      - Staff
+      description: Reset a staff's password
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        description: The staff id whose password to be reset
+        schema:
+          type: string
+          example: a4f8db15-5889-40f3-894d-9408195ed3ad
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                autogenerate_password:
+                  type: boolean
+                password:
+                  type: string
+                send_instructions:
+                  type: boolean
+            examples:
+              autogen:
+                summary: Autogenerate password
+                description: Creates a student with an auto generate password and
+                  force send with E-mail.
+                value:
+                  autogenerate_password: true
+                  send_instructions: true
+              no-autogen:
+                summary: Manual password
+                description: Creates a student with a custom password and optionally
+                  send with E-mail.
+                value:
+                  autogenerate_password: false
+                  password: myPassword123
+                  send_instructions: true
+      responses:
+        '400':
+          description: Invalid or missing fields
+        '401':
+          description: Invalid or missing authorization
+        '200':
+          description: Reset password was successful
+      summary: POST /staff/{id}/password
+  /classes/{classId}/quizzes:
+    get:
+      parameters:
+      - name: classId
+        in: path
+        required: true
+        description: The class ID
+        schema:
+          type: string
+      tags:
+      - Quizzes
+      description: Fetch all quizzes in a single class.
+      security:
+      - bearerAuth: []
+      responses:
+        '401':
+          description: Invalid or missing authorization.
+        '403':
+          description: Missing educator permission.
+        '200':
+          description: Return all quizzes
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    id:
+                      type: string
+                    title:
+                      type: string
+                    total_points:
+                      type: integer
+                    is_published:
+                      type: boolean
+                    questions_count:
+                      type: integer
+                    has_taken:
+                      type: boolean
+              example:
+              - id: 4e7dd21d-ac70-4930-bd78-1a9f3486cdc4
+                title: Midterm Quiz 1
+                total_points: 10
+                is_published: false
+                questions_count: 10
+                has_taken: false
+      summary: GET /classes/{classId}/quizzes
+    put:
+      parameters:
+      - name: classId
+        in: path
+        required: true
+        description: The class ID
+        schema:
+          type: string
+      tags:
+      - Quizzes
+      summary: Create a new quiz
+      description: Create a quiz in a single class. Quiz can be published or unpublished.
+      security:
+      - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                title:
+                  type: string
+                is_published:
+                  type: boolean
+                starts_at:
+                  type: string
+                  format: date-time
+                ends_at:
+                  type: string
+                  format: date-time
+                time_limit_in_minutes:
+                  type: integer
+                  minimum: 1
+                questions:
+                  type: array
+                  minItems: 1
+                  items:
+                    type: object
+                    properties:
+                      title:
+                        type: string
+                      correct_answer:
+                        type: integer
+                      points:
+                        type: integer
+                        minimum: 1
+                      answers:
+                        type: array
+                        minItems: 2
+                        items:
+                          type: string
+            example:
+              title: Midterm Quiz 1
+              is_published: false
+              time_limit_in_minutes: 30
+              questions:
+              - title: Who is the president of Egypt?
+                correct_answer: 1
+                points: 1
+                answers:
+                - El Sisi
+                - Abdelfattah ElSisi
+                - Sisi Elbalad
+                - Hitler
+      responses:
+        '400':
+          description: Invalid or missing fields
+        '401':
+          description: Invalid or missing authorization
+        '403':
+          description: Missing educator permission
+        '201':
+          description: Quiz created successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: string
+  /classes/{classId}/quizzes/{id}:
+    get:
+      tags:
+      - Quizzes
+      description: Fetch a quiz by id
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: classId
+        in: path
+        required: true
+        description: The class ID
+        schema:
+          type: string
+      - name: id
+        in: path
+        required: true
+        description: The quiz id to fetch
+        schema:
+          type: string
+          example: a4f8db15-5889-40f3-894d-9408195ed3ad
+      responses:
+        '401':
+          description: Invalid or missing authorization
+        '403':
+          description: Missing educator permission
+        '404':
+          description: Quiz not found
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: string
+                  title:
+                    type: string
+                  total_points:
+                    type: integer
+                  is_published:
+                    type: boolean
+                  starts_at:
+                    type: string
+                    format: date-time
+                  ends_at:
+                    type: string
+                    format: date-time
+                  time_limit_in_minutes:
+                    type: integer
+                  questions:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                        title:
+                          type: string
+                        correct_answer_index:
+                          type: integer
+                        points:
+                          type: integer
+                        answers:
+                          type: array
+                          items:
+                            type: object
+                            properties:
+                              id:
+                                type: string
+                              text:
+                                type: string
+      summary: GET /classes/{classId}/quizzes/{id}
+    patch:
+      tags:
+      - Quizzes
+      summary: Update a quiz
+      description: 'Update a quiz.
+
+        Existing questions can be edited and new questions can be added.
+
+        '
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: classId
+        in: path
+        required: true
+        description: The class ID
+        schema:
+          type: string
+      - name: id
+        in: path
+        required: true
+        description: The quiz id to be updated
+        schema:
+          type: string
+          example: a4f8db15-5889-40f3-894d-9408195ed3ad
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                title:
+                  type: string
+                is_published:
+                  type: boolean
+                starts_at:
+                  type: string
+                  format: date-time
+                ends_at:
+                  type: string
+                  format: date-time
+                time_limit_in_minutes:
+                  type: integer
+                  minimum: 1
+                questions:
+                  type: array
+                  minItems: 1
+                  items:
+                    type: object
+                    properties:
+                      title:
+                        type: string
+                      correct_answer:
+                        type: integer
+                      points:
+                        type: integer
+                        minimum: 1
+                      answers:
+                        type: array
+                        minItems: 2
+                        items:
+                          type: string
+      responses:
+        '400':
+          description: Invalid or missing fields
+        '401':
+          description: Invalid or missing authorization
+        '403':
+          description: Missing educator permission
+        '404':
+          description: Quiz not found
+        '409':
+          description: Quiz cannot be updated
+        '200':
+          description: Quiz updated successfully
+    delete:
+      tags:
+      - Quizzes
+      summary: Delete a quiz
+      description: Delete a quiz in a single class
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: classId
+        in: path
+        required: true
+        description: The class ID
+        schema:
+          type: string
+      - name: id
+        in: path
+        required: true
+        description: The quiz id to be deleted
+        schema:
+          type: string
+          example: a4f8db15-5889-40f3-894d-9408195ed3ad
+      responses:
+        '401':
+          description: Invalid or missing authorization
+        '403':
+          description: Missing educator permission
+        '404':
+          description: Quiz not found
+        '200':
+          description: Quiz deleted successfully
+  /classes/{classId}/quizzes/{id}/start:
+    post:
+      tags:
+      - Quizzes
+      summary: Start a quiz
+      description: Start a quiz session for the student.
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: classId
+        in: path
+        required: true
+        description: The class ID
+        schema:
+          type: string
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Quiz session started
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: string
+                  title:
+                    type: string
+                  start_time:
+                    type: string
+                    format: date-time
+                  end_time:
+                    type: string
+                    format: date-time
+                  questions:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                        title:
+                          type: string
+                        answers:
+                          type: array
+                          items:
+                            type: object
+                            properties:
+                              id:
+                                type: string
+                              text:
+                                type: string
+        '409':
+          description: Quiz already taken
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden
+        '404':
+          description: Quiz not found
+  /classes/{classId}/quizzes/{id}/submit:
+    post:
+      tags:
+      - Quizzes
+      summary: Submit a quiz
+      description: Submit quiz answers.
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: classId
+        in: path
+        required: true
+        description: The class ID
+        schema:
+          type: string
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                answers:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      question_id:
+                        type: string
+                      selected_answer_index:
+                        type: integer
+      responses:
+        '200':
+          description: Quiz submitted successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  score:
+                    type: integer
+                  total_points:
+                    type: integer
+        '401':
+          description: Unauthorized
+        '403':
+          description: Session expired or invalid
+        '404':
+          description: Quiz not found
+  /classes/{classId}/quizzes/{id}/score:
+    get:
+      tags:
+      - Quizzes
+      summary: Get quiz score
+      description: Get the score of a taken quiz.
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: classId
+        in: path
+        required: true
+        description: The class ID
+        schema:
+          type: string
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Score retrieved
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  score:
+                    type: integer
+                  total_points:
+                    type: integer
+        '404':
+          description: Quiz or submission not found
+  /classes/{classId}/quizzes/{id}/submissions:
+    get:
+      tags:
+      - Quizzes
+      summary: Get all submissions for a quiz
+      description: Get all submissions for a quiz (educator only). Returns list of
+        submissions with student info but without answers.
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: classId
+        in: path
+        required: true
+        description: The class ID
+        schema:
+          type: string
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Submissions retrieved
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    id:
+                      type: string
+                    quizId:
+                      type: string
+                    studentId:
+                      type: string
+                    studentName:
+                      type: string
+                    submittedAt:
+                      type: string
+                      format: date-time
+                    totalScore:
+                      type: integer
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden (Not an educator)
+        '404':
+          description: Quiz not found
+  /classes/{classId}/quizzes/{id}/submissions/{submissionId}:
+    get:
+      tags:
+      - Quizzes
+      summary: Get specific submission details
+      description: Get specific submission details including answers (educator only).
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: classId
+        in: path
+        required: true
+        description: The class ID
+        schema:
+          type: string
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: submissionId
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Submission details retrieved
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: string
+                  quizId:
+                    type: string
+                  studentId:
+                    type: string
+                  studentName:
+                    type: string
+                  submittedAt:
+                    type: string
+                    format: date-time
+                  totalScore:
+                    type: integer
+                  answers:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        questionId:
+                          type: string
+                        selectedAnswerIndex:
+                          type: integer
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden
+        '404':
+          description: Submission or Quiz not found
+        '400':
+          description: Submission does not belong to the specified quiz
+  /classes/{classId}/quizzes/{id}/average-score:
+    get:
+      tags:
+      - Quizzes
+      summary: Get average score for a quiz
+      description: Get average score of all submissions for a quiz (educator only).
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: classId
+        in: path
+        required: true
+        description: The class ID
+        schema:
+          type: string
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Average score retrieved
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  averageScore:
+                    type: number
+                    format: double
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden
+        '404':
+          description: Quiz not found
+  /classes/{classId}/assignments:
+    put:
+      parameters:
+      - name: classId
+        in: path
+        required: true
+        description: The class ID
+        schema:
+          type: string
+      tags:
+      - Assignments
+      summary: Publish an assignment to a single class
+      description: Publish an assignment - Single class only.
+      security:
+      - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                title:
+                  type: string
+                  example: Math
+                description:
+                  type: string
+                  example: Solve this assignment
+                max_grade:
+                  type: integer
+                  example: 100
+                due_date:
+                  type: string
+                  example: '2026-01-17T18:50:40.412Z'
+                visible:
+                  type: boolean
+                  example: true
+      responses:
+        '401':
+          description: Invalid or missing authorization.
+        '403':
+          description: Missing permission to publish an assignment
+        '400':
+          description: Invalid or missing fields
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: string
+                    example: 715a0fbe-3780-40e8-a1c9-8d35eea7d77c
+    get:
+      parameters:
+      - name: classId
+        in: path
+        required: true
+        description: The class ID
+        schema:
+          type: string
+      tags:
+      - Assignments
+      description: Fetch all assignments.
+      security:
+      - bearerAuth: []
+      responses:
+        '401':
+          description: Invalid or missing authorization.
+        '200':
+          description: Return all assignments
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    id:
+                      type: string
+                    title:
+                      type: string
+                    description:
+                      type: string
+                    author:
+                      type: string
+                    max_grade:
+                      type: integer
+                    due_date:
+                      type: string
+                    visible:
+                      type: boolean
+                    grade:
+                      type: integer
+              examples:
+                staff-response:
+                  summary: Staff response
+                  value:
+                  - id: 4e7dd21d-ac70-4930-bd78-1a9f3486cdc4
+                    title: Math
+                    description: Solve this assignment
+                    author: John Smith
+                    max_grade: 100
+                    due_date: '2026-01-17T18:50:40.412Z'
+                    visible: true
+                student-response:
+                  summary: Student response
+                  value:
+                  - id: 4e7dd21d-ac70-4930-bd78-1a9f3486cdc4
+                    title: Math
+                    description: Solve this assignment
+                    author: John Smith
+                    max_grade: 100
+                    due_date: '2026-01-17T18:50:40.412Z'
+                    grade: 95
+      summary: GET /classes/{classId}/assignments
+  /classes/{classId}/assignments/{id}:
+    get:
+      tags:
+      - Assignments
+      summary: Get an assignment
+      description: Get an assignment in a single class
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: classId
+        in: path
+        required: true
+        description: The class ID
+        schema:
+          type: string
+      - name: id
+        in: path
+        required: true
+        description: The assignment id
+        schema:
+          type: string
+          example: a4f8db15-5889-40f3-894d-9408195ed3ad
+      responses:
+        '401':
+          description: Invalid or missing authorization.
+        '403':
+          description: Missing permission.
+        '404':
+          description: Assignment not found
+        '200':
+          description: Returned assignment successsfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: string
+                  title:
+                    type: string
+                  description:
+                    type: string
+                  author:
+                    type: string
+                  max_grade:
+                    type: integer
+                  due_date:
+                    type: string
+                  visible:
+                    type: boolean
+                  grade:
+                    type: integer
+    post:
+      tags:
+      - Assignments
+      parameters:
+      - name: classId
+        in: path
+        required: true
+        description: The class ID
+        schema:
+          type: string
+      - name: id
+        in: path
+        required: true
+        description: The assignment id to be updated
+        schema:
+          type: string
+          example: a4f8db15-5889-40f3-894d-9408195ed3ad
+      security:
+      - bearerAuth: []
+      summary: Update an assignment
+      description: Update an assignment in a single class
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                title:
+                  type: string
+                  example: Math
+                description:
+                  type: string
+                  example: Solve this assignment
+                max_grade:
+                  type: integer
+                  example: 100
+                due_date:
+                  type: string
+                  example: '2026-01-17T18:50:40.412Z'
+                visible:
+                  type: boolean
+                  example: true
+      responses:
+        '401':
+          description: Invalid or missing authorization.
+        '403':
+          description: Missing educator permission.
+        '404':
+          description: Assignment not found
+        '200':
+          description: Updated assignment successsfully
+    delete:
+      tags:
+      - Assignments
+      summary: Delete an assignment
+      description: Delete assignments
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: classId
+        in: path
+        required: true
+        description: The class ID
+        schema:
+          type: string
+      - name: id
+        in: path
+        required: true
+        description: The assignment id to be deleted
+        schema:
+          type: string
+          example: a4f8db15-5889-40f3-894d-9408195ed3ad
+      responses:
+        '401':
+          description: Invalid or missing authorization.
+        '403':
+          description: Missing permission to delete tesnant.
+        '400':
+          description: Invalid or missing fields
+        '204':
+          description: Deleted assignment successfully.
+  /classes/{classId}/assignments/{id}/submissions:
+    get:
+      tags:
+      - Assignments
+      summary: Get all submissions for an assignment
+      description: Get all submissions for an assignment (educator only).
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: classId
+        in: path
+        required: true
+        description: The class ID
+        schema:
+          type: string
+      - name: id
+        in: path
+        required: true
+        description: The assignment id
+        schema:
+          type: string
+          example: a4f8db15-5889-40f3-894d-9408195ed3ad
+      responses:
+        '401':
+          description: Invalid or missing authorization.
+        '403':
+          description: Missing educator permission.
+        '404':
+          description: Assignment not found
+        '200':
+          description: Submissions retrieved
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    id:
+                      type: string
+                    studentId:
+                      type: string
+                    studentName:
+                      type: string
+                    submittedAt:
+                      type: string
+                      format: date-time
+                    grade:
+                      type: integer
+                      example: 95
+    put:
+      tags:
+      - Assignments
+      summary: Submit an assignment
+      description: Submit an assignment
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: classId
+        in: path
+        required: true
+        description: The class ID
+        schema:
+          type: string
+      - name: id
+        in: path
+        required: true
+        description: The assignment id to be submitted
+        schema:
+          type: string
+          example: a4f8db15-5889-40f3-894d-9408195ed3ad
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                size:
+                  type: string
+                  example: 551353
+                type:
+                  type: string
+                  example: application/pdf
+      responses:
+        '400':
+          description: Invalid size or type (10mb or less. ZIP or PDF files only.)
+        '401':
+          description: Invalid or missing authorization.
+        '403':
+          description: Assignment Due Date has passed
+        '404':
+          description: Assignment not found
+        '200':
+          description: Submitted assignment successfully.
+  /classes/{classId}/assignments/{id}/submissions/{submissionId}/file:
+    get:
+      tags:
+      - Assignments
+      summary: Get assignment submission file
+      description: Get the signed URL for the assignment submission file.
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: classId
+        in: path
+        required: true
+        description: The class ID
+        schema:
+          type: string
+      - name: id
+        in: path
+        required: true
+        description: The assignment id
+        schema:
+          type: string
+          example: a4f8db15-5889-40f3-894d-9408195ed3ad
+      - name: submissionId
+        in: path
+        required: true
+        description: The submission id
+        schema:
+          type: string
+          example: a4f8db15-5889-40f3-894d-9408195ed3ad
+      responses:
+        '401':
+          description: Invalid or missing authorization.
+        '404':
+          description: Assignment or submission not found.
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  url:
+                    type: string
+  /classes/{classId}/assignments/{id}/submissions/{submissionId}/grade:
+    post:
+      tags:
+      - Assignments
+      summary: Grade an assignment submission
+      description: Grade a student's assignment submission (educator only).
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: classId
+        in: path
+        required: true
+        description: The class ID
+        schema:
+          type: string
+      - name: id
+        in: path
+        required: true
+        description: The assignment id
+        schema:
+          type: string
+          example: a4f8db15-5889-40f3-894d-9408195ed3ad
+      - name: submissionId
+        in: path
+        required: true
+        description: The submission id
+        schema:
+          type: string
+          example: a4f8db15-5889-40f3-894d-9408195ed3ad
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                grade:
+                  type: integer
+                  example: 95
+      responses:
+        '400':
+          description: Invalid grade
+        '401':
+          description: Invalid or missing authorization.
+        '403':
+          description: Missing educator permission.
+        '404':
+          description: Assignment or submission not found.
+        '200':
+          description: Grade submitted successfully.
+  /classes/{classId}/assignments/{id}/submissions/confirm:
+    post:
+      tags:
+      - Assignments
+      summary: Confirm an assignment submission
+      description: Confirm an assignment submission
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: classId
+        in: path
+        required: true
+        description: The class ID
+        schema:
+          type: string
+      - name: id
+        in: path
+        required: true
+        description: The assignment id to be confirmed
+        schema:
+          type: string
+          example: a4f8db15-5889-40f3-894d-9408195ed3ad
+      responses:
+        '401':
+          description: Invalid or missing authorization.
+        '403':
+          description: Submission not found or already submitted.
+        '404':
+          description: Assignment not found
+        '200':
+          description: Confirmed assignment successfully.
+  /users/me/classes:
+    get:
+      tags:
+      - Users
+      summary: Get classes for the current user
+      description: Get classes for the current user
+      security:
+      - bearerAuth: []
+      responses:
+        '401':
+          description: Invalid or missing authorization.
+        '404':
+          description: User not found
+        '200':
+          description: Return user classes
+  /users/{id}:
+    get:
+      tags:
+      - Users
+      summary: Get a user
+      description: Get a user
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        description: The user id to be fetched
+        schema:
+          type: string
+          example: a4f8db15-5889-40f3-894d-9408195ed3ad
+      responses:
+        '401':
+          description: Invalid or missing authorization.
+        '404':
+          description: User not found
+        '200':
+          description: Return user
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  name:
+                    example: John Smith
+                    type: string
+                  email:
+                    example: john.smith@example.com
+                    type: string
+                  type:
+                    example: STUDENT
+                    type: string
+  /users/me:
+    post:
+      tags:
+      - Users
+      summary: Update user name
+      description: Update self user name
+      security:
+      - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  example: John Smith
+      responses:
+        '401':
+          description: Invalid or missing authorization.
+        '403':
+          description: Missing MANAGE_SELF_PROFILE permission.
+        '200':
+          description: Updated user name successfully.
+security:
+- bearerAuth: []
